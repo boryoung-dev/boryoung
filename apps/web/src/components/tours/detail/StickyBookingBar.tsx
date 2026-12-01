@@ -165,18 +165,6 @@ export function StickyBookingBar({ product }: StickyBookingBarProps) {
             </div>
           </a>
           <a
-            href="tel:02-730-1220"
-            className="flex items-center gap-2 text-sm text-[color:var(--fg)]"
-          >
-            <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
-              <Phone className="w-4 h-4 text-[color:var(--brand)]" />
-            </div>
-            <div>
-              <div className="font-semibold">02-730-1220</div>
-              <div className="text-xs text-[color:var(--muted)]">직통</div>
-            </div>
-          </a>
-          <a
             href="tel:010-5514-5831"
             className="flex items-center gap-2 text-sm text-[color:var(--fg)]"
           >

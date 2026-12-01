@@ -79,7 +79,6 @@ export default function ContactPage() {
       label: "대표전화",
       value: "1588-0320",
       href: "tel:1588-0320",
-      sub: "직통 02-730-1220",
     },
     {
       icon: Phone,

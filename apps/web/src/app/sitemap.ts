@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL } from "@/lib/seo";
 
+// 빌드 때 한 번만 만들어지면 상품 추가/삭제가 반영되지 않는다 → 1시간마다 다시 생성
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 정적 페이지
   const staticPages: MetadataRoute.Sitemap = [
@@ -53,7 +56,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let tourPages: MetadataRoute.Sitemap = [];
   try {
     const products = await prisma.tourProduct.findMany({
-      where: { publishedAt: { not: null } },
+      // 상세 페이지(getTourBySlug)와 같은 조건. publishedAt 기준이면 404 주소가 들어가고 새 상품이 빠졌다
+      where: { isActive: true },
       select: { slug: true, updatedAt: true },
     });
     tourPages = products.map((product) => ({
