@@ -17,31 +17,34 @@ export async function PUT(
   try {
     const { priceOptions } = await request.json();
 
+    // 빈 배열도 유효하다. 이 상품의 기존 가격 옵션을 모두 지우고 새 행은 만들지 않는다.
     if (!Array.isArray(priceOptions)) {
       return NextResponse.json({ error: "priceOptions 배열이 필요합니다" }, { status: 400 });
     }
 
-    // 트랜잭션: 기존 가격 옵션 삭제 → 새로 생성
+    // 트랜잭션: 기존 가격 옵션 삭제 → 목록이 있을 때만 재생성
     await prisma.$transaction(async (tx) => {
       await tx.priceOption.deleteMany({ where: { productId: id } });
 
-      if (priceOptions.length > 0) {
-        await tx.priceOption.createMany({
-          data: priceOptions.map((opt: any, idx: number) => ({
-            productId: id,
-            name: opt.name,
-            description: opt.description || null,
-            price: opt.price ?? 0,
-            priceType: opt.priceType || "PER_PERSON",
-            season: opt.season || null,
-            validFrom: opt.validFrom ? new Date(opt.validFrom) : null,
-            validTo: opt.validTo ? new Date(opt.validTo) : null,
-            isDefault: opt.isDefault || false,
-            isActive: opt.isActive ?? true,
-            sortOrder: idx,
-          })),
-        });
+      if (priceOptions.length === 0) {
+        return;
       }
+
+      await tx.priceOption.createMany({
+        data: priceOptions.map((opt: any, idx: number) => ({
+          productId: id,
+          name: opt.name,
+          description: opt.description || null,
+          price: opt.price ?? 0,
+          priceType: opt.priceType || "PER_PERSON",
+          season: opt.season || null,
+          validFrom: opt.validFrom ? new Date(opt.validFrom) : null,
+          validTo: opt.validTo ? new Date(opt.validTo) : null,
+          isDefault: opt.isDefault || false,
+          isActive: opt.isActive ?? true,
+          sortOrder: idx,
+        })),
+      });
     });
 
     const updated = await prisma.priceOption.findMany({

@@ -98,8 +98,9 @@ export function PricingTab({ productId, priceOptions: initial, onPendingChange }
       });
       const data = await res.json();
       if (data.success) {
+        const saved = Array.isArray(data.priceOptions) ? data.priceOptions : [];
         setOptions(
-          data.priceOptions.map((o: any) => ({
+          saved.map((o: any) => ({
             id: o.id,
             name: o.name,
             description: o.description || "",
@@ -113,7 +114,10 @@ export function PricingTab({ productId, priceOptions: initial, onPendingChange }
           }))
         );
         setHasChanges(false);
-        toast("가격 옵션이 저장되었습니다", "success");
+        toast(
+          saved.length === 0 ? "가격 옵션을 모두 삭제했습니다" : "가격 옵션이 저장되었습니다",
+          "success"
+        );
       } else {
         toast(data.error || "저장 실패", "error");
       }
@@ -129,13 +133,13 @@ export function PricingTab({ productId, priceOptions: initial, onPendingChange }
       {isNewMode && (
         <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
           <span className="flex-shrink-0">!</span>
-          <p>가격 옵션을 추가하면 상품 등록 시 함께 저장됩니다.</p>
+          <p>가격 옵션은 선택 사항입니다. 추가하면 상품 등록 시 함께 저장되고, 비워 두면 기본 가격만 사용됩니다.</p>
         </div>
       )}
       {!isNewMode && (
         <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
           <span className="flex-shrink-0">!</span>
-          <p>가격 옵션 변경 후에는 이 섹션 하단의 <b>가격 옵션 저장</b> 버튼을 눌러야 반영됩니다. 기본정보 저장 버튼과 별개입니다.</p>
+          <p>가격 옵션 변경 후에는 이 섹션 하단의 <b>가격 옵션 저장</b> 버튼을 눌러야 반영됩니다. 기본정보 저장 버튼과 별개입니다. 옵션을 모두 지운 뒤에도 이 버튼으로 빈 목록을 저장하면 기존 가격 옵션이 삭제됩니다.</p>
         </div>
       )}
 
@@ -194,10 +198,20 @@ export function PricingTab({ productId, priceOptions: initial, onPendingChange }
         <Plus className="w-4 h-4" /> 가격 옵션 추가
       </button>
 
-      {/* 저장 버튼 (편집 모드에서만) */}
-      {!isNewMode && options.length > 0 && (
+      {!isNewMode && options.length === 0 && (
+        <p className="text-sm text-gray-500">
+          가격 옵션이 없습니다. 가격 옵션 저장을 누르면 이 상품의 기존 옵션이 모두 삭제되고 기본 가격만 남습니다.
+        </p>
+      )}
+
+      {/* 편집 모드에서는 옵션이 0개여도 저장 버튼을 유지한다. */}
+      {!isNewMode && (
         <div className="flex justify-end">
-          <button onClick={handleSave} disabled={saving || !hasChanges} className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          <button
+            onClick={handleSave}
+            disabled={saving || (options.length > 0 && !hasChanges)}
+            className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {saving ? (<><Loader2 className="w-4 h-4 animate-spin" /> 저장 중...</>) : (<><Save className="w-4 h-4" /> 가격 옵션 저장</>)}
           </button>
         </div>
