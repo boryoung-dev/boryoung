@@ -160,6 +160,7 @@ export function ProductForm({ initialData, isDuplicate }: ProductFormProps) {
       } catch {}
     }
 
+    // 옵션이 없으면 호출하지 않는다. 신규 상품은 가격 옵션 행이 없는 상태가 정상이다.
     const priceOptions = pendingPriceOptions;
     if (priceOptions.length > 0) {
       try {
@@ -270,7 +271,11 @@ export function ProductForm({ initialData, isDuplicate }: ProductFormProps) {
 
   const previewImages = pendingImages.length > 0 ? pendingImages : (initialData?.images || []);
   const previewItineraries = pendingItineraries.length > 0 ? pendingItineraries : (initialData?.itineraries || []);
-  const previewPriceOptions = pendingPriceOptions.length > 0 ? pendingPriceOptions : (initialData?.priceOptions || []);
+  // 신규/복제는 편집 중인 목록을 그대로 쓴다. 빈 배열도 옵션 없음으로 보여 준다.
+  // 수정 화면은 가격 옵션을 별도 저장하므로, 아직 반영 전이면 저장된 목록을 보여 준다.
+  const previewPriceOptions = isEditMode
+    ? (pendingPriceOptions.length > 0 ? pendingPriceOptions : (initialData?.priceOptions || []))
+    : pendingPriceOptions;
 
   return (
     <div className={`flex gap-6 ${showPreview ? "" : ""}`}>
