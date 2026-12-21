@@ -12,46 +12,15 @@ export function SiteFooter() {
           <div className="flex flex-col gap-4">
             <Link
               href="/"
-              className="flex w-fit items-center gap-2 transition-opacity hover:opacity-80"
+              className="flex w-fit items-center transition-opacity hover:opacity-80"
             >
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 28 28"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="14" cy="14" r="13" fill="white" opacity="0.08" />
-                <circle cx="14" cy="14" r="9" fill="white" opacity="0.12" />
-                <path
-                  d="M6 14 Q14 4 22 14 Q14 24 6 14Z"
-                  fill="white"
-                  opacity="0.5"
-                />
-                <path
-                  d="M14 5 Q24 14 14 23 Q4 14 14 5Z"
-                  fill="white"
-                  opacity="0.35"
-                />
-                <circle cx="14" cy="14" r="3" fill="white" opacity="0.7" />
-                <path
-                  d="M14 6 L14 22"
-                  stroke="white"
-                  strokeWidth="0.8"
-                  strokeLinecap="round"
-                  opacity="0.25"
-                />
-                <path
-                  d="M6 14 L22 14"
-                  stroke="white"
-                  strokeWidth="0.8"
-                  strokeLinecap="round"
-                  opacity="0.25"
-                />
-              </svg>
-              <span className="text-base font-semibold tracking-tight text-white">
-                (주)보령항공여행사
-              </span>
+              <img
+                src="/images/logo-boryoung-dark.svg"
+                alt="(주)보령항공여행사"
+                width={256}
+                height={40}
+                className="h-10 w-auto"
+              />
             </Link>
             <p className="text-sm leading-relaxed text-white/50">
               23년 전통 골프여행 전문 여행사.
