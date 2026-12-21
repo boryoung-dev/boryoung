@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendInquiryWebhook } from "@/lib/inquiry-webhook";
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,6 +62,25 @@ export async function POST(request: NextRequest) {
       where: { id: tourProductId },
       data: { bookingCount: { increment: 1 } },
     });
+
+    after(() =>
+      sendInquiryWebhook({
+        type: "booking",
+        id: booking.id,
+        bookingNumber: booking.bookingNumber,
+        tourProductId: booking.tourProductId,
+        tourProductTitle: booking.tourProduct.title,
+        name: booking.name,
+        phone: booking.phone,
+        email: booking.email,
+        peopleCount: booking.peopleCount,
+        desiredDate: booking.desiredDate,
+        selectedOptions: booking.selectedOptions,
+        totalPrice: booking.totalPrice,
+        requests: booking.requests,
+        createdAt: booking.createdAt,
+      })
+    );
 
     return NextResponse.json({
       success: true,

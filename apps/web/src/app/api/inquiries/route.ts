@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@repo/database";
 import { createInquirySchema } from "@repo/database/validations";
+import { sendInquiryWebhook } from "@/lib/inquiry-webhook";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,12 +22,28 @@ export async function POST(request: NextRequest) {
       },
       select: {
         id: true,
+        createdAt: true,
       },
     });
 
+    after(() =>
+      sendInquiryWebhook({
+        type: "inquiry",
+        id: inquiry.id,
+        name: validated.name,
+        phone: validated.phone,
+        email,
+        content: validated.content,
+        destination: body.destination,
+        departureDate: body.departureDate,
+        people: body.people,
+        createdAt: inquiry.createdAt,
+      })
+    );
+
     return NextResponse.json({
       success: true,
-      inquiry,
+      inquiry: { id: inquiry.id },
     });
   } catch (error: any) {
     console.error("문의 생성 오류:", error);
