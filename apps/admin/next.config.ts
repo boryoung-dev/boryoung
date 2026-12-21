@@ -1,8 +1,13 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@repo/ui", "@repo/database"],
   serverExternalPackages: ["@prisma/client", "prisma"],
+  outputFileTracingRoot: path.join(__dirname, "../.."),
+  outputFileTracingIncludes: {
+    "/*": ["../../packages/database/generated/prisma/**/*"],
+  },
   images: {
     remotePatterns: [
       {

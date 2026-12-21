@@ -9,7 +9,9 @@
     "./validations": "./src/validations/index.ts"
   },
   "scripts": {
-    "db:generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && node ./scripts/assert-generated-client.mjs",
+    "db:generate": "prisma generate && node ./scripts/assert-generated-client.mjs",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
