@@ -61,24 +61,14 @@ export function SiteHeader() {
             scrolled ? "h-[74px]" : "h-[92px]"
           }`}
         >
-          <Link href="/" className="group flex items-center gap-3">
-            <svg
-              width="34"
-              height="34"
-              viewBox="0 0 26 26"
-              fill="none"
-              className="text-[color:var(--brand)] transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110"
-            >
-              <path
-                d="M4 18C4 18 8 12 14 9C20 6 23 7 23 7"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="text-[20px] font-bold tracking-tight text-[color:var(--fg)] md:text-[22px]">
-              (주)보령항공여행사
-            </span>
+          <Link href="/" className="flex min-w-0 shrink items-center">
+            <img
+              src="/images/logo-boryoung.svg"
+              alt="(주)보령항공여행사"
+              width={282}
+              height={44}
+              className="h-auto w-[min(230px,calc(100vw-9.25rem))] md:h-[44px] md:w-auto"
+            />
           </Link>
 
           <nav className="hidden items-center gap-2 md:flex">
@@ -113,7 +103,7 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <a
               href="https://pf.kakao.com/_XaITs"
               target="_blank"
