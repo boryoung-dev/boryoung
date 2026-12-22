@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# Prisma query engine staged for Vercel serverless runtime
+/generated/
+
 # production
 /build
 
