@@ -6,6 +6,7 @@ import { RangeSlider } from "@/components/common/RangeSlider";
 import { Checkbox } from "@/components/common/Checkbox";
 import { ProductCard } from "./ProductCard";
 import { JapanTourFilters } from "./JapanTourFilters";
+import { CountryTourFilters } from "./CountryTourFilters";
 import { JapanConsultBar } from "./JapanConsultBar";
 import {
   isJapanDestination,
@@ -15,9 +16,15 @@ import {
   type JapanRegionId,
   type JapanThemeId,
 } from "@/lib/tours/japan-filters";
+import {
+  getCountryLanding,
+  matchesCountryRegion,
+  matchesCountryTheme,
+  type CountryFilterProduct,
+} from "@/lib/tours/country-landing";
 import type { TourProductSummary, Category, Tag } from "@/lib/types";
 
-type ToursProduct = TourProductSummary & JapanFilterProduct;
+type ToursProduct = TourProductSummary & JapanFilterProduct & CountryFilterProduct;
 
 type SortKey = "recommended" | "priceLow" | "priceHigh" | "newest";
 
@@ -129,8 +136,12 @@ export function ToursPageClient({
   }, [initialFilters.destination, initialProducts]);
   const [selectedDestinations, setSelectedDestinations] = useState<string[]>(initialDestinations);
   const isJapan = isJapanDestination(initialFilters.destination);
+  const countryLanding = isJapan ? null : getCountryLanding(initialFilters.destination);
+  const isCountryLanding = Boolean(countryLanding);
   const [japanRegion, setJapanRegion] = useState<JapanRegionId>("all");
   const [japanTheme, setJapanTheme] = useState<JapanThemeId | null>(null);
+  const [countryRegion, setCountryRegion] = useState("all");
+  const [countryTheme, setCountryTheme] = useState<string | null>(null);
   const [selectedDepartures, setSelectedDepartures] = useState<string[]>([]);
   const [selectedNights, setSelectedNights] = useState<string[]>([]); // "1-2", "3", "4+"
   const [sortKey, setSortKey] = useState<SortKey>("newest");
@@ -198,6 +209,8 @@ export function ToursPageClient({
     setSortKey("recommended");
     setJapanRegion("all");
     setJapanTheme(null);
+    setCountryRegion("all");
+    setCountryTheme(null);
     if (selectedCategory || searchQuery) {
       window.location.href = `/tours`;
     }
@@ -206,9 +219,11 @@ export function ToursPageClient({
   const handleResetJapanFilters = () => {
     setJapanRegion("all");
     setJapanTheme(null);
+    setCountryRegion("all");
+    setCountryTheme(null);
     setMinPrice(priceRange.min);
     setMaxPrice(priceRange.max);
-    setSelectedDestinations(isJapan ? initialDestinations : []);
+    setSelectedDestinations(isJapan || isCountryLanding ? initialDestinations : []);
     setSelectedDepartures([]);
     setSelectedNights([]);
   };
@@ -300,6 +315,11 @@ export function ToursPageClient({
     return applyBaseFilters(initialProducts);
   }, [isJapan, applyBaseFilters, initialProducts]);
 
+  const countryBaseProducts = useMemo(() => {
+    if (!countryLanding) return [];
+    return applyBaseFilters(initialProducts);
+  }, [countryLanding, applyBaseFilters, initialProducts]);
+
   // 클라이언트 필터링 + 정렬
   const filteredProducts = useMemo(() => {
     let result = applyBaseFilters(initialProducts);
@@ -308,6 +328,15 @@ export function ToursPageClient({
       result = result.filter((product) => matchesJapanRegion(product, japanRegion));
       if (japanTheme) {
         result = result.filter((product) => matchesJapanTheme(product, japanTheme));
+      }
+    } else if (countryLanding) {
+      result = result.filter((product) =>
+        matchesCountryRegion(product, countryLanding, countryRegion),
+      );
+      if (countryTheme) {
+        result = result.filter((product) =>
+          matchesCountryTheme(product, countryLanding, countryTheme),
+        );
       }
     }
 
@@ -336,6 +365,9 @@ export function ToursPageClient({
     isJapan,
     japanRegion,
     japanTheme,
+    countryLanding,
+    countryRegion,
+    countryTheme,
   ]);
 
   const currentSortLabel =
@@ -499,6 +531,20 @@ export function ToursPageClient({
         </div>
       )}
 
+      {countryLanding && (
+        <div className="space-y-4">
+          <CountryTourFilters
+            landing={countryLanding}
+            products={countryBaseProducts}
+            selectedRegion={countryRegion}
+            selectedTheme={countryTheme}
+            onRegionChange={setCountryRegion}
+            onThemeChange={setCountryTheme}
+          />
+          <JapanConsultBar />
+        </div>
+      )}
+
     <div className="flex gap-[40px]">
       {/* 왼쪽: 필터 사이드바 (데스크톱) */}
       <aside className="w-[309px] flex-shrink-0 space-y-6 hidden lg:block lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
@@ -591,14 +637,18 @@ export function ToursPageClient({
           <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-[32px] shadow-sm px-6">
             <PackageOpen className="w-16 h-16 text-[color:var(--border)] mb-4" />
             <p className="text-lg font-medium text-[color:var(--fg)] mb-2">
-              {isJapan ? "조건에 맞는 일본 골프투어가 없습니다" : "검색 결과가 없습니다"}
+              {isJapan
+                ? "조건에 맞는 일본 골프투어가 없습니다"
+                : countryLanding
+                  ? `조건에 맞는 ${countryLanding.id} 골프투어가 없습니다`
+                  : "검색 결과가 없습니다"}
             </p>
             <p className="text-sm text-[color:var(--muted)]">
-              {isJapan
+              {isJapan || countryLanding
                 ? "원하시는 일정은 대표번호 1588-0320 으로 문의해 주세요"
                 : "다른 검색어나 필터를 시도해 보세요"}
             </p>
-            {isJapan && (
+            {(isJapan || countryLanding) && (
               <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row">
                 <a
                   href="tel:1588-0320"
