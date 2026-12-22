@@ -13,16 +13,18 @@ const COL_MAP: Record<2 | 3 | 4, string> = {
   4: "md:grid-cols-2 lg:grid-cols-4",
 };
 
+const JAPAN_ALL_TOURS_HREF = "/tours?destination=%EC%9D%BC%EB%B3%B8";
+
 const JAPAN_SUB_REGIONS = [
   "전체",
   "구마모토·후쿠오카·오이타",
   "가고시마·미야자키",
   "오키나와·미야코지마",
+  "북해도",
   "시즈오카",
   "마츠야마·다카마츠",
-  "히로시마",
   "오사카·도쿄",
-  "북해도",
+  "히로시마",
 ] as const;
 
 type JapanSubRegion = (typeof JAPAN_SUB_REGIONS)[number];
@@ -259,6 +261,24 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
         >
           <div className="inline-flex min-w-max items-center gap-1.5">
             {JAPAN_SUB_REGIONS.map((region) => {
+              const pillClass = `whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                isLight
+                  ? "bg-transparent text-white/65 hover:bg-white/10 hover:text-white"
+                  : "bg-transparent text-[color:var(--muted,#86868b)] hover:bg-[color:var(--surface,#f5f5f7)] hover:text-[color:var(--fg,#1d1d1f)]"
+              }`;
+
+              if (region === "전체") {
+                return (
+                  <Link
+                    key={region}
+                    href={JAPAN_ALL_TOURS_HREF}
+                    className={pillClass}
+                  >
+                    전체 ↗
+                  </Link>
+                );
+              }
+
               const isActive = japanRegion === region;
               return (
                 <button
