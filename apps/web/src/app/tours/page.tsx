@@ -9,6 +9,8 @@ import { TourHeroCarousel } from "@/components/tours/TourHeroCarousel";
 import { getTourProducts, getCategories, getTags } from "@/lib/tours/queries";
 import { isJapanDestination } from "@/lib/tours/japan-filters";
 import { getJapanHeroImageUrl, JAPAN_HERO_FALLBACK_IMAGE } from "@/lib/tours/japan-hero";
+import { getCountryLanding } from "@/lib/tours/country-landing";
+import { getCountryHeroImageUrl } from "@/lib/tours/country-hero";
 import { prisma } from "@/lib/prisma";
 import { Search } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
@@ -29,6 +31,7 @@ const COUNTRY_EMOJI: Record<string, string> = {
   괌: "🇬🇺",
   사이판: "🇲🇵",
   한국: "🇰🇷",
+  제주: "🇰🇷",
 };
 
 function pickEmoji(name: string, parentName?: string): string {
@@ -124,10 +127,19 @@ export default async function ToursPage({
   }));
 
   const isJapan = isJapanDestination(destination);
+  const countryLanding = isJapan ? null : getCountryLanding(destination);
   const japanHeroImage = isJapan
     ? await getJapanHeroImageUrl(
         products
           .filter((product) => product.destination?.includes("일본"))
+          .map((product) => product.thumbnail),
+      )
+    : null;
+  const countryHeroImage = countryLanding
+    ? await getCountryHeroImageUrl(
+        countryLanding.id,
+        products
+          .filter((product) => product.destination?.includes(countryLanding.id))
           .map((product) => product.thumbnail),
       )
     : null;
@@ -141,21 +153,30 @@ export default async function ToursPage({
           imageUrl: japanHeroImage || JAPAN_HERO_FALLBACK_IMAGE,
         },
       ]
-    : heroBanners.length > 0
-      ? heroBanners.map(({ id, title, subtitle, imageUrl }) => ({
-          id,
-          title,
-          subtitle,
-          imageUrl,
-        }))
-      : [
+    : countryLanding
+      ? [
           {
-            id: "tour-banner-fallback",
-            title: "골프, 어디로 떠나시겠어요?",
-            subtitle: "23년 노하우로 엄선한 전 세계 명문 골프코스",
-            imageUrl: JAPAN_HERO_FALLBACK_IMAGE,
+            id: `tour-banner-${countryLanding.id}`,
+            title: countryLanding.title,
+            subtitle: countryLanding.subtitle,
+            imageUrl: countryHeroImage || JAPAN_HERO_FALLBACK_IMAGE,
           },
-        ];
+        ]
+      : heroBanners.length > 0
+        ? heroBanners.map(({ id, title, subtitle, imageUrl }) => ({
+            id,
+            title,
+            subtitle,
+            imageUrl,
+          }))
+        : [
+            {
+              id: "tour-banner-fallback",
+              title: "골프, 어디로 떠나시겠어요?",
+              subtitle: "23년 노하우로 엄선한 전 세계 명문 골프코스",
+              imageUrl: JAPAN_HERO_FALLBACK_IMAGE,
+            },
+          ];
 
   const destinationChips =
     isJapan && !popularDestinations.some((d) => d.label === "일본")
@@ -167,7 +188,16 @@ export default async function ToursPage({
           },
           ...popularDestinations,
         ]
-      : popularDestinations;
+      : countryLanding && !popularDestinations.some((d) => d.label === countryLanding.id)
+        ? [
+            {
+              label: countryLanding.id,
+              href: `/tours?destination=${encodeURIComponent(countryLanding.id)}`,
+              emoji: countryLanding.emoji,
+            },
+            ...popularDestinations,
+          ]
+        : popularDestinations;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] font-sans text-[color:var(--fg)] antialiased selection:bg-[color:var(--brand)] selection:text-white">

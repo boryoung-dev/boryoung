@@ -13,10 +13,9 @@ const COL_MAP: Record<2 | 3 | 4, string> = {
   4: "md:grid-cols-2 lg:grid-cols-4",
 };
 
-const JAPAN_ALL_TOURS_HREF = "/tours?destination=%EC%9D%BC%EB%B3%B8";
+const DEFAULT_COUNTRY_TABS = ["일본", "베트남", "중국", "태국", "필리핀", "라오스", "제주"];
 
 const JAPAN_SUB_REGIONS = [
-  "전체",
   "구마모토·후쿠오카·오이타",
   "가고시마·미야자키",
   "오키나와·미야코지마",
@@ -29,7 +28,9 @@ const JAPAN_SUB_REGIONS = [
 
 type JapanSubRegion = (typeof JAPAN_SUB_REGIONS)[number];
 
-const JAPAN_REGION_ALIASES: Record<Exclude<JapanSubRegion, "전체">, string[]> = {
+const DEFAULT_JAPAN_REGION: JapanSubRegion = "구마모토·후쿠오카·오이타";
+
+const JAPAN_REGION_ALIASES: Record<JapanSubRegion, string[]> = {
   "구마모토·후쿠오카·오이타": [
     "구마모토",
     "아소",
@@ -159,7 +160,6 @@ function haystackMatchesAliases(haystack: string, aliases: string[], region: str
 }
 
 function productMatchesJapanRegion(product: CurationProductDTO, region: JapanSubRegion): boolean {
-  if (region === "전체") return true;
   const aliases = JAPAN_REGION_ALIASES[region];
   const { structured, loose } = productSearchFields(product);
 
@@ -182,37 +182,43 @@ function productMatchesJapanRegion(product: CurationProductDTO, region: JapanSub
 export function ProductTabsCountry({ curation }: { curation: CurationSection }) {
   const cfg = (curation.displayConfig || {}) as ProductTabsCountryConfig;
   const style = cfg.style || {};
-  const tabs = useMemo(
-    () => (cfg.tabs && cfg.tabs.length > 0 ? cfg.tabs : ["전체"]),
-    [cfg.tabs]
-  );
+  const tabs = useMemo(() => {
+    const source = cfg.tabs && cfg.tabs.length > 0 ? cfg.tabs : DEFAULT_COUNTRY_TABS;
+    const countryTabs = source.filter((tab) => tab !== "전체");
+    return countryTabs.length > 0 ? countryTabs : DEFAULT_COUNTRY_TABS;
+  }, [cfg.tabs]);
   const columns = (cfg.columns || 3) as 2 | 3 | 4;
   const products = curation.products;
-  const [activeTab, setActiveTab] = useState(0);
-  const [japanRegion, setJapanRegion] = useState<JapanSubRegion>("전체");
+  const defaultTabIndex = Math.max(
+    0,
+    tabs.findIndex((tab) => tab === "일본")
+  );
+  const [activeTab, setActiveTab] = useState(defaultTabIndex);
+  const [japanRegion, setJapanRegion] = useState<JapanSubRegion>(DEFAULT_JAPAN_REGION);
 
-  const activeCountry = tabs[activeTab] ?? "";
+  const activeCountry = tabs[activeTab] ?? tabs[0] ?? "";
   const isJapanTab = activeCountry === "일본";
 
   const countryFiltered = useMemo<CurationProductDTO[]>(() => {
     const t = tabs[activeTab] ?? "";
-    if (!t || t === "전체") return products;
+    if (!t) return products;
     return products.filter((p) => (p.destination || "").includes(t));
   }, [products, tabs, activeTab]);
 
   const filtered = useMemo<CurationProductDTO[]>(() => {
-    if (!isJapanTab || japanRegion === "전체") return countryFiltered;
+    if (!isJapanTab) return countryFiltered;
     return countryFiltered.filter((p) => productMatchesJapanRegion(p, japanRegion));
   }, [countryFiltered, isJapanTab, japanRegion]);
 
   if (products.length === 0) return null;
 
   const isLight = style.textTheme === "light";
-  const showJapanEmpty = isJapanTab && japanRegion !== "전체" && filtered.length === 0;
+  const showJapanEmpty = isJapanTab && filtered.length === 0;
+  const countryToursHref = `/tours?destination=${encodeURIComponent(activeCountry)}`;
 
   const handleCountryTab = (index: number) => {
     setActiveTab(index);
-    setJapanRegion("전체");
+    setJapanRegion(DEFAULT_JAPAN_REGION);
   };
 
   return (
@@ -261,24 +267,6 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
         >
           <div className="inline-flex min-w-max items-center gap-1.5">
             {JAPAN_SUB_REGIONS.map((region) => {
-              const pillClass = `whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                isLight
-                  ? "bg-transparent text-white/65 hover:bg-white/10 hover:text-white"
-                  : "bg-transparent text-[color:var(--muted,#86868b)] hover:bg-[color:var(--surface,#f5f5f7)] hover:text-[color:var(--fg,#1d1d1f)]"
-              }`;
-
-              if (region === "전체") {
-                return (
-                  <Link
-                    key={region}
-                    href={JAPAN_ALL_TOURS_HREF}
-                    className={pillClass}
-                  >
-                    전체 ↗
-                  </Link>
-                );
-              }
-
               const isActive = japanRegion === region;
               return (
                 <button
@@ -373,6 +361,21 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
               </p>
             </Link>
           ))}
+        </div>
+      )}
+
+      {activeCountry && (
+        <div className="mt-8 flex justify-center">
+          <Link
+            href={countryToursHref}
+            className={`inline-flex h-11 items-center justify-center rounded-full px-6 text-sm font-semibold transition-colors ${
+              isLight
+                ? "bg-white text-black hover:bg-white/90"
+                : "bg-[color:var(--fg,#1d1d1f)] text-white hover:opacity-90"
+            }`}
+          >
+            {activeCountry} 상품 전체보기
+          </Link>
         </div>
       )}
     </SectionContainer>
