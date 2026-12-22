@@ -9,7 +9,7 @@ type Product = {
   id: string;
   slug: string;
   title: string;
-  subtitle?: string;
+  subtitle?: string | null;
   thumbnail?: string | null;
   durationText?: string | null;
   basePrice?: number | null;
