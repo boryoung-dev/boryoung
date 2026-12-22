@@ -1,11 +1,23 @@
 "use client";
 
-import { useMemo, useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { PackageOpen, ChevronDown, SlidersHorizontal, X, ChevronUp } from "lucide-react";
 import { RangeSlider } from "@/components/common/RangeSlider";
 import { Checkbox } from "@/components/common/Checkbox";
 import { ProductCard } from "./ProductCard";
+import { JapanTourFilters } from "./JapanTourFilters";
+import { JapanConsultBar } from "./JapanConsultBar";
+import {
+  isJapanDestination,
+  matchesJapanRegion,
+  matchesJapanTheme,
+  type JapanFilterProduct,
+  type JapanRegionId,
+  type JapanThemeId,
+} from "@/lib/tours/japan-filters";
 import type { TourProductSummary, Category, Tag } from "@/lib/types";
+
+type ToursProduct = TourProductSummary & JapanFilterProduct;
 
 type SortKey = "recommended" | "priceLow" | "priceHigh" | "newest";
 
@@ -17,6 +29,14 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 ];
 
 const PRICE_STEP = 100000;
+
+function matchesNightsBucket(nights: number | null | undefined, bucket: string) {
+  if (nights == null) return false;
+  if (bucket === "1-2") return nights <= 2;
+  if (bucket === "3") return nights === 3;
+  if (bucket === "4+") return nights >= 4;
+  return false;
+}
 
 /** 아코디언 섹션 */
 function FilterSection({
@@ -63,7 +83,7 @@ export function ToursPageClient({
   tags,
   initialFilters,
 }: {
-  initialProducts: TourProductSummary[];
+  initialProducts: ToursProduct[];
   categories: Category[];
   tags: Tag[];
   initialFilters: {
@@ -108,6 +128,9 @@ export function ToursPageClient({
       .filter((v, i, a) => a.indexOf(v) === i);
   }, [initialFilters.destination, initialProducts]);
   const [selectedDestinations, setSelectedDestinations] = useState<string[]>(initialDestinations);
+  const isJapan = isJapanDestination(initialFilters.destination);
+  const [japanRegion, setJapanRegion] = useState<JapanRegionId>("all");
+  const [japanTheme, setJapanTheme] = useState<JapanThemeId | null>(null);
   const [selectedDepartures, setSelectedDepartures] = useState<string[]>([]);
   const [selectedNights, setSelectedNights] = useState<string[]>([]); // "1-2", "3", "4+"
   const [sortKey, setSortKey] = useState<SortKey>("newest");
@@ -173,9 +196,21 @@ export function ToursPageClient({
     setSelectedDepartures([]);
     setSelectedNights([]);
     setSortKey("recommended");
+    setJapanRegion("all");
+    setJapanTheme(null);
     if (selectedCategory || searchQuery) {
       window.location.href = `/tours`;
     }
+  };
+
+  const handleResetJapanFilters = () => {
+    setJapanRegion("all");
+    setJapanTheme(null);
+    setMinPrice(priceRange.min);
+    setMaxPrice(priceRange.max);
+    setSelectedDestinations(isJapan ? initialDestinations : []);
+    setSelectedDepartures([]);
+    setSelectedNights([]);
   };
 
   const toggleDestination = (id: string) => {
@@ -196,17 +231,8 @@ export function ToursPageClient({
     );
   };
 
-  const matchesNightsBucket = (nights: number | null | undefined, bucket: string) => {
-    if (nights == null) return false;
-    if (bucket === "1-2") return nights <= 2;
-    if (bucket === "3") return nights === 3;
-    if (bucket === "4+") return nights >= 4;
-    return false;
-  };
-
-  // 클라이언트 필터링 + 정렬
-  const filteredProducts = useMemo(() => {
-    let result = [...initialProducts];
+  const applyBaseFilters = useCallback((products: ToursProduct[]) => {
+    let result = [...products];
 
     // 카테고리 필터 (부모 선택 시 자식 카테고리 상품도 포함)
     if (selectedCategory) {
@@ -256,6 +282,35 @@ export function ToursPageClient({
       );
     }
 
+    return result;
+  }, [
+    selectedCategory,
+    topCategories,
+    minPrice,
+    maxPrice,
+    priceRange,
+    selectedDestinations,
+    initialFilters.destination,
+    selectedDepartures,
+    selectedNights,
+  ]);
+
+  const japanBaseProducts = useMemo(() => {
+    if (!isJapan) return [];
+    return applyBaseFilters(initialProducts);
+  }, [isJapan, applyBaseFilters, initialProducts]);
+
+  // 클라이언트 필터링 + 정렬
+  const filteredProducts = useMemo(() => {
+    let result = applyBaseFilters(initialProducts);
+
+    if (isJapan) {
+      result = result.filter((product) => matchesJapanRegion(product, japanRegion));
+      if (japanTheme) {
+        result = result.filter((product) => matchesJapanTheme(product, japanTheme));
+      }
+    }
+
     // 정렬
     switch (sortKey) {
       case "priceLow":
@@ -274,7 +329,14 @@ export function ToursPageClient({
     }
 
     return result;
-  }, [initialProducts, minPrice, maxPrice, priceRange, selectedCategory, topCategories, selectedDestinations, selectedDepartures, selectedNights, sortKey]);
+  }, [
+    applyBaseFilters,
+    initialProducts,
+    sortKey,
+    isJapan,
+    japanRegion,
+    japanTheme,
+  ]);
 
   const currentSortLabel =
     SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "추천순";
@@ -423,6 +485,20 @@ export function ToursPageClient({
   );
 
   return (
+    <div className="space-y-6">
+      {isJapan && (
+        <div className="space-y-4">
+          <JapanTourFilters
+            products={japanBaseProducts}
+            selectedRegion={japanRegion}
+            selectedTheme={japanTheme}
+            onRegionChange={setJapanRegion}
+            onThemeChange={setJapanTheme}
+          />
+          <JapanConsultBar />
+        </div>
+      )}
+
     <div className="flex gap-[40px]">
       {/* 왼쪽: 필터 사이드바 (데스크톱) */}
       <aside className="w-[309px] flex-shrink-0 space-y-6 hidden lg:block lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
@@ -512,12 +588,33 @@ export function ToursPageClient({
 
         {/* 상품 그리드 */}
         {filteredProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-[32px] shadow-sm">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-[32px] shadow-sm px-6">
             <PackageOpen className="w-16 h-16 text-[color:var(--border)] mb-4" />
-            <p className="text-lg font-medium text-[color:var(--fg)] mb-2">검색 결과가 없습니다</p>
-            <p className="text-sm text-[color:var(--muted)]">
-              다른 검색어나 필터를 시도해 보세요
+            <p className="text-lg font-medium text-[color:var(--fg)] mb-2">
+              {isJapan ? "조건에 맞는 일본 골프투어가 없습니다" : "검색 결과가 없습니다"}
             </p>
+            <p className="text-sm text-[color:var(--muted)]">
+              {isJapan
+                ? "원하시는 일정은 대표번호 1588-0320 으로 문의해 주세요"
+                : "다른 검색어나 필터를 시도해 보세요"}
+            </p>
+            {isJapan && (
+              <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row">
+                <a
+                  href="tel:1588-0320"
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[color:var(--border)] px-4 text-sm font-semibold text-[color:var(--fg)]"
+                >
+                  대표번호 1588-0320
+                </a>
+                <button
+                  type="button"
+                  onClick={handleResetJapanFilters}
+                  className="text-sm font-medium text-[color:var(--brand,#0066ff)] hover:underline"
+                >
+                  필터 초기화
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -527,6 +624,7 @@ export function ToursPageClient({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ export function TourHeroCarousel({
 }: TourHeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
 
   const showPrevious = useCallback(() => {
     setActiveIndex((current) =>
@@ -52,18 +53,23 @@ export function TourHeroCarousel({
       className="relative overflow-hidden pb-20 pt-24 md:pb-24 md:pt-32"
     >
       <div className="absolute inset-0 z-0 bg-neutral-900">
-        {banners.map((banner, index) => (
-          <img
-            key={banner.id}
-            src={banner.imageUrl}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
-              index === activeIndex ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        ))}
+        {banners.map((banner, index) =>
+          failedIds[banner.id] ? null : (
+            <img
+              key={banner.id}
+              src={banner.imageUrl}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              onError={() =>
+                setFailedIds((current) => ({ ...current, [banner.id]: true }))
+              }
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
+                index === activeIndex ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ),
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60" />
       </div>
 

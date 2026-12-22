@@ -7,6 +7,8 @@ import { KakaoFloating } from "@/components/common/KakaoFloating";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { TourHeroCarousel } from "@/components/tours/TourHeroCarousel";
 import { getTourProducts, getCategories, getTags } from "@/lib/tours/queries";
+import { isJapanDestination } from "@/lib/tours/japan-filters";
+import { getJapanHeroImageUrl, JAPAN_HERO_FALLBACK_IMAGE } from "@/lib/tours/japan-hero";
 import { prisma } from "@/lib/prisma";
 import { Search } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
@@ -121,8 +123,25 @@ export default async function ToursPage({
     emoji: pickEmoji(c.name, c.parent?.name),
   }));
 
-  const displayBanners =
-    heroBanners.length > 0
+  const isJapan = isJapanDestination(destination);
+  const japanHeroImage = isJapan
+    ? await getJapanHeroImageUrl(
+        products
+          .filter((product) => product.destination?.includes("일본"))
+          .map((product) => product.thumbnail),
+      )
+    : null;
+
+  const displayBanners = isJapan
+    ? [
+        {
+          id: "tour-banner-japan",
+          title: "일본 골프투어",
+          subtitle: "비행 1시간 30분대부터 즐기는 온천·명문 라운드",
+          imageUrl: japanHeroImage || JAPAN_HERO_FALLBACK_IMAGE,
+        },
+      ]
+    : heroBanners.length > 0
       ? heroBanners.map(({ id, title, subtitle, imageUrl }) => ({
           id,
           title,
@@ -134,10 +153,21 @@ export default async function ToursPage({
             id: "tour-banner-fallback",
             title: "골프, 어디로 떠나시겠어요?",
             subtitle: "23년 노하우로 엄선한 전 세계 명문 골프코스",
-            imageUrl:
-              "https://images.unsplash.com/photo-1535131749006-b7f58c99034b?w=1920&q=80",
+            imageUrl: JAPAN_HERO_FALLBACK_IMAGE,
           },
         ];
+
+  const destinationChips =
+    isJapan && !popularDestinations.some((d) => d.label === "일본")
+      ? [
+          {
+            label: "일본",
+            href: `/tours?destination=${encodeURIComponent("일본")}`,
+            emoji: "🇯🇵",
+          },
+          ...popularDestinations,
+        ]
+      : popularDestinations;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] font-sans text-[color:var(--fg)] antialiased selection:bg-[color:var(--brand)] selection:text-white">
@@ -147,27 +177,35 @@ export default async function ToursPage({
         <HeroSearchForm />
 
         {/* 인기 목적지 칩 (등록된 카테고리 기준 동적 노출) */}
-        {popularDestinations.length > 0 && (
+        {destinationChips.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs md:text-sm text-white/80 mr-1">
               인기 목적지
             </span>
-            {popularDestinations.map((d) => (
-              <Link
-                key={d.label}
-                href={d.href}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/30 rounded-full text-xs md:text-sm text-white transition-colors"
-              >
-                <span>{d.emoji}</span>
-                {d.label}
-              </Link>
-            ))}
+            {destinationChips.map((d) => {
+              const isActive = destination === d.label;
+              return (
+                <Link
+                  key={d.label}
+                  href={d.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 backdrop-blur-sm border rounded-full text-xs md:text-sm transition-colors ${
+                    isActive
+                      ? "bg-white text-[color:var(--fg)] border-white font-semibold"
+                      : "bg-white/15 hover:bg-white/25 border-white/30 text-white"
+                  }`}
+                >
+                  <span>{d.emoji}</span>
+                  {d.label}
+                </Link>
+              );
+            })}
           </div>
         )}
       </TourHeroCarousel>
 
       {/* 메인 콘텐츠 */}
-      <main className="mx-auto max-w-[1440px] px-[60px] py-[40px]">
+      <main className="mx-auto max-w-[1440px] px-4 py-8 md:px-[60px] md:py-[40px]">
         <Suspense fallback={<div className="text-center py-12 text-[color:var(--muted)]">로딩 중...</div>}>
           <ToursPageClient
             initialProducts={products}
