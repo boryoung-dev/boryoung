@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "pnpm --filter @repo/database build && next build",
+    "build": "pnpm --filter @repo/database build && node ../../packages/database/scripts/stage-prisma-engine.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc -p tsconfig.json --noEmit"

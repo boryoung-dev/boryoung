@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@prisma/client", "prisma"],
   outputFileTracingRoot: path.join(__dirname, "../.."),
   outputFileTracingIncludes: {
-    "/*": ["../../packages/database/generated/prisma/**/*"],
+    "/*": [
+      "./generated/prisma/**/*",
+      "../../packages/database/generated/prisma/**/*",
+    ],
   },
   images: {
     remotePatterns: [
