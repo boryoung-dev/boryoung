@@ -28,7 +28,8 @@ const JAPAN_SUB_REGIONS = [
 
 type JapanSubRegion = (typeof JAPAN_SUB_REGIONS)[number];
 
-const DEFAULT_JAPAN_REGION: JapanSubRegion = "구마모토·후쿠오카·오이타";
+const JAPAN_REGION_PROMPT =
+  "원하시는 일본 지역을 선택하시면 해당 지역 상품이 표시됩니다.";
 
 const JAPAN_REGION_ALIASES: Record<JapanSubRegion, string[]> = {
   "구마모토·후쿠오카·오이타": [
@@ -194,7 +195,7 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
     tabs.findIndex((tab) => tab === "일본")
   );
   const [activeTab, setActiveTab] = useState(defaultTabIndex);
-  const [japanRegion, setJapanRegion] = useState<JapanSubRegion>(DEFAULT_JAPAN_REGION);
+  const [japanRegion, setJapanRegion] = useState<JapanSubRegion | null>(null);
 
   const activeCountry = tabs[activeTab] ?? tabs[0] ?? "";
   const isJapanTab = activeCountry === "일본";
@@ -205,20 +206,36 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
     return products.filter((p) => (p.destination || "").includes(t));
   }, [products, tabs, activeTab]);
 
+  const japanRegionCounts = useMemo(() => {
+    const counts = {} as Record<JapanSubRegion, number>;
+    for (const region of JAPAN_SUB_REGIONS) {
+      counts[region] = countryFiltered.filter((p) =>
+        productMatchesJapanRegion(p, region)
+      ).length;
+    }
+    return counts;
+  }, [countryFiltered]);
+
   const filtered = useMemo<CurationProductDTO[]>(() => {
     if (!isJapanTab) return countryFiltered;
+    if (!japanRegion) return [];
     return countryFiltered.filter((p) => productMatchesJapanRegion(p, japanRegion));
   }, [countryFiltered, isJapanTab, japanRegion]);
 
   if (products.length === 0) return null;
 
   const isLight = style.textTheme === "light";
-  const showJapanEmpty = isJapanTab && filtered.length === 0;
+  const showJapanPrompt = isJapanTab && !japanRegion;
+  const showJapanEmpty = isJapanTab && Boolean(japanRegion) && filtered.length === 0;
   const countryToursHref = `/tours?destination=${encodeURIComponent(activeCountry)}`;
 
   const handleCountryTab = (index: number) => {
     setActiveTab(index);
-    setJapanRegion(DEFAULT_JAPAN_REGION);
+    setJapanRegion(null);
+  };
+
+  const handleJapanRegion = (region: JapanSubRegion) => {
+    setJapanRegion((current) => (current === region ? null : region));
   };
 
   return (
@@ -260,41 +277,64 @@ export function ProductTabsCountry({ curation }: { curation: CurationSection }) 
       </div>
 
       {isJapanTab && (
-        <div
-          className="-mx-5 mb-6 overflow-x-auto px-5 scrollbar-hide md:mx-0 md:px-0"
-          role="tablist"
-          aria-label="일본 세부 지역"
-        >
-          <div className="inline-flex min-w-max items-center gap-1.5">
+        <div className="mb-6">
+          <div
+            className="grid grid-cols-2 gap-2 md:grid-cols-4"
+            role="tablist"
+            aria-label="일본 세부 지역"
+          >
             {JAPAN_SUB_REGIONS.map((region) => {
               const isActive = japanRegion === region;
+              const count = japanRegionCounts[region] ?? 0;
               return (
                 <button
                   key={region}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setJapanRegion(region)}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  onClick={() => handleJapanRegion(region)}
+                  className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl border px-3.5 py-3 text-left text-[13px] font-medium transition-colors ${
                     isActive
                       ? isLight
-                        ? "bg-white/20 text-white"
-                        : "bg-[color:var(--surface,#f5f5f7)] text-[color:var(--fg,#1d1d1f)]"
+                        ? "border-white bg-white text-black"
+                        : "border-[color:var(--fg,#1d1d1f)] bg-[color:var(--fg,#1d1d1f)] text-white"
                       : isLight
-                        ? "bg-transparent text-white/65 hover:bg-white/10 hover:text-white"
-                        : "bg-transparent text-[color:var(--muted,#86868b)] hover:bg-[color:var(--surface,#f5f5f7)] hover:text-[color:var(--fg,#1d1d1f)]"
+                        ? "border-white/25 bg-white/5 text-white hover:bg-white/10"
+                        : "border-[color:var(--border,#d2d2d7)] bg-white text-[color:var(--fg,#1d1d1f)] hover:border-[color:var(--fg,#1d1d1f)] hover:bg-[color:var(--surface,#f5f5f7)]"
                   }`}
                 >
-                  {region}
+                  <span className="leading-snug">{region}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
+                      isActive
+                        ? isLight
+                          ? "bg-black/10 text-black"
+                          : "bg-white/20 text-white"
+                        : isLight
+                          ? "bg-white/15 text-white"
+                          : "bg-[color:var(--surface,#f5f5f7)] text-[color:var(--muted,#86868b)]"
+                    }`}
+                  >
+                    {count}
+                  </span>
                 </button>
               );
             })}
           </div>
+          {showJapanPrompt && (
+            <p
+              className={`mt-4 text-center text-sm leading-relaxed ${
+                isLight ? "text-white/75" : "text-[color:var(--muted,#86868b)]"
+              }`}
+            >
+              {JAPAN_REGION_PROMPT}
+            </p>
+          )}
         </div>
       )}
 
       {/* 그리드 */}
-      {showJapanEmpty ? (
+      {showJapanPrompt ? null : showJapanEmpty ? (
         <div
           className={`rounded-2xl border px-6 py-12 text-center ${
             isLight
